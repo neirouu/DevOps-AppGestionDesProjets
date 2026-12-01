@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -33,6 +32,27 @@ pipeline {
             steps {
                 archiveArtifacts artifacts: 'backend/target/*.jar',
                                  fingerprint: true
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                dir('backend') {
+                    sh 'docker build -t neirouz3/backend-app:${BUILD_NUMBER} -t neirouz3/backend-app:latest .'
+                }
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker push neirouz3/backend-app:${BUILD_NUMBER}
+                        docker push neirouz3/backend-app:latest
+                        docker logout
+                    '''
+                }
             }
         }
     }
